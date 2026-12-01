@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nuestro Calendario de Adviento ❤</title>
+
+  <!-- Google Fonts: Playfair Display (elegante) y Poppins (moderna y legible) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-dark: #07130d;
+      --bg-mid: #0d2118;
+      --gold: #ffd700;
+      --gold-soft: #d4af37;
+      --crimson: #b91c1c;
+    }
+
+    body {
+      font-family: 'Poppins', sans-serif;
+      background: radial-gradient(circle at top center, #112b1f 0%, #07130d 70%, #040b07 100%);
+      color: #f8f5ef;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-serif-elegant {
+      font-family: 'Playfair Display', serif;
+    }
+
+    /* Canvas de nieve en el fondo */
+    #snow-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Canvas de confeti sobre el modal */
+    #confetti-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 60;
+    }
+
+    /* Tarjetas del calendario */
+    .day-card {
+      position: relative;
+      background: linear-gradient(145deg, rgba(19, 44, 32, 0.92), rgba(9, 24, 17, 0.96));
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .day-card:hover {
+      transform: translateY(-3px);
+      border-color: rgba(255, 215, 0, 0.65);
+    }
+
+    /* Día bloqueado */
+    .day-locked {
+      background: linear-gradient(145deg, rgba(13, 28, 21, 0.85), rgba(7, 17, 12, 0.92));
+      border-color: rgba(212, 175, 55, 0.14);
+      opacity: 0.78;
+    }
+
+    /* Día actual disponible: brillo dorado pulsante */
+    @keyframes pulseGold {
+      0%, 100% {
+        box-shadow: 0 0 12px rgba(255, 215, 0, 0.35), 0 0 24px rgba(255, 215, 0, 0.15);
+        border-color: rgba(255, 215, 0, 0.85);
+      }
+      50% {
+        box-shadow: 0 0 22px rgba(255, 215, 0, 0.75), 0 0 38px rgba(255, 215, 0, 0.3);
+        border-color: #ffd700;
+      }
+    }
+
+    .day-today {
+      animation: pulseGold 2.2s infinite ease-in-out;
+      background: linear-gradient(145deg, rgba(34, 66, 48, 0.95), rgba(14, 34, 24, 0.98));
+    }
+
+    /* Día ya abierto */
+    .day-opened {
+      background: linear-gradient(145deg, rgba(120, 20, 28, 0.42), rgba(18, 38, 28, 0.92));
+      border-color: rgba(212, 175, 55, 0.6);
+    }
+
+    /* Animación de sacudida para días bloqueados */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-6px) rotate(-1.5deg); }
+      40% { transform: translateX(6px) rotate(1.5deg); }
+      60% { transform: translateX(-5px) rotate(-1deg); }
+      80% { transform: translateX(5px) rotate(1deg); }
+    }
+
+    .animate-shake {
+      animation: shake 0.42s ease-in-out;
+    }
+
+    /* Animación de entrada del modal */
+    @keyframes modalPop {
+      0% { opacity: 0; transform: scale(0.9) translateY(16px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .modal-animate {
+      animation: modalPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Diseño de Boleto VIP Dorado */
+    .vip-ticket {
+      position: relative;
+      background: linear-gradient(135deg, #1b140c 0%, #2a1f12 50%, #161009 100%);
+      border: 2px solid #ffd700;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55), inset 0 0 0 4px rgba(212, 175, 55, 0.22);
+    }
+
+    .vip-ticket::before,
+    .vip-ticket::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      width: 24px;
+      height: 24px;
+      background: #0d1f16;
+      border-radius: 50%;
+      transform: translateY(-50%);
+      border: 2px solid #ffd700;
+    }
+
+    .vip-ticket::before {
+      left: -14px;
+    }
+
+    .vip-ticket::after {
+      right: -14px;
+    }
+
+    /* Ajustar cualquier foto dentro de la carta */
+    .modal img,
+    .modal-content img,
+    .card img,
+    #modal-img,
+    #modal-body img {
+      max-width: 100% !important;
+      max-height: 45vh !important;
+      width: auto !important;
+      height: auto !important;
+      object-fit: contain !important;
+      display: block;
+      margin: 12px auto;
+      border-radius: 12px;
+    }
+
+    /* Permite hacer scroll dentro de la carta si el texto es largo */
+    .modal-content {
+      max-height: 85vh;
+      overflow-y: auto;
+    }
+  </style>
+</head>
+<body class="relative selection:bg-yellow-500/30 selection:text-yellow-200">
+
+  <!-- Canvas de Nieve -->
+  <canvas id="snow-canvas"></canvas>
+  <!-- Canvas de Confeti -->
+  <canvas id="confetti-canvas"></canvas>
+
+  <!-- Toast de aviso (para días bloqueados o modo prueba) -->
+  <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 w-[90%] max-w-md pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-3">
+    <div id="toast-box" class="bg-[#1a120b]/95 border border-[#d4af37] text-[#fef3c7] px-4 py-3 rounded-2xl shadow-2xl text-center text-sm sm:text-base backdrop-blur-md">
+      Mensaje de aviso
+    </div>
+  </div>
+
+  <!-- Contenido Principal -->
+  <main class="relative z-10 max-w-5xl mx-auto px-4 pt-8 pb-14 sm:px-6 lg:px-8">
+
+    <!-- Encabezado -->
+    <header class="text-center mb-8 sm:mb-10">
+      <!-- Estrella decorativa -->
+      <div class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-[#12291e]/80 border border-[#d4af37]/40 text-3xl mb-3 shadow-lg select-none">
+        ✨
+      </div>
+
+      <h1 class="font-serif-elegant text-3xl sm:text-5xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-[#fef08a] via-[#ffd700] to-[#d4af37] tracking-wide drop-shadow">
+        Nuestro Calendario de Adviento
+      </h1>
+
+      <p class="mt-2.5 text-sm sm:text-base text-emerald-100/80 max-w-xl mx-auto font-light">
+        24 días, 24 pequeños detalles para recordarte cuánto te amo en cada momento de diciembre.
+      </p>
+
+      <!-- Insignia visible solo cuando el Modo Prueba está activo -->
+      <div id="test-mode-badge" class="hidden mt-3 inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-900/60 border border-red-400/50 text-xs text-red-100">
+        <span>🔓 Modo Prueba Activo (todas las fechas desbloqueadas)</span>
+      </div>
+
+      <!-- Barra de Progreso -->
+      <div class="mt-6 max-w-md mx-auto bg-[#0b1d14]/80 border border-[#d4af37]/25 rounded-2xl p-3.5 backdrop-blur-sm shadow-lg">
+        <div class="flex items-center justify-between text-xs sm:text-sm mb-2">
+          <span class="text-amber-200/90 font-medium">Progreso navideño</span>
+          <span id="progress-text" class="text-[#ffd700] font-semibold">0 / 24 sorpresas abiertas</span>
+        </div>
+        <div class="w-full h-2.5 bg-emerald-950 rounded-full overflow-hidden border border-emerald-800/50">
+          <div id="progress-bar" class="h-full bg-gradient-to-r from-[#b91c1c] via-[#d4af37] to-[#ffd700] rounded-full transition-all duration-500" style="width: 0%;"></div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Cuadrícula de 24 Casillas -->
+    <section aria-label="Días del calendario de adviento">
+      <div id="calendar-grid" class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
+        <!-- Generado dinámicamente con JS -->
+      </div>
+    </section>
+
+    <!-- Pie de página -->
+    <footer class="mt-12 pt-6 border-t border-[#d4af37]/20 text-center flex flex-col items-center gap-3">
+      <p class="font-serif-elegant italic text-base sm:text-lg text-amber-100/90">
+        Hecho con todo mi amor para ti ❤ — Aarón
+      </p>
+      <button id="footer-lock-btn" type="button" class="text-xs text-emerald-300/45 hover:text-amber-300/80 transition inline-flex items-center gap-1.5 py-1.5 px-3 rounded-full">
+        <span>🔐</span>
+        <span>Acceso creador</span>
+      </button>
+    </footer>
+  </main>
+
+  <!-- Modal de Sorpresa -->
+  <div id="surprise-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div id="modal-card" class="modal-animate relative w-full max-w-lg bg-gradient-to-b from-[#10261b] to-[#08150e] border border-[#d4af37]/60 rounded-3xl p-6 sm:p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+
+      <!-- Botón Cerrar -->
+      <button id="close-modal" type="button" aria-label="Cerrar sorpresa" class="absolute top-4 right-4 w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 text-amber-100 flex items-center justify-center text-lg transition cursor-pointer">
+        ✕
+      </button>
+
+      <!-- Etiqueta del Día -->
+      <div class="text-center mb-4">
+        <span id="modal-day-badge" class="inline-block px-3.5 py-1 rounded-full bg-[#b91c1c]/80 border border-[#ffd700]/40 text-xs font-semibold tracking-wider uppercase text-amber-100">
+          Día 1 de Diciembre
+        </span>
+        <h2 id="modal-title" class="font-serif-elegant text-2xl sm:text-3xl font-bold text-[#ffd700] mt-3">
+          Título de la sorpresa
+        </h2>
+      </div>
+
+      <!-- Contenedor Dinámico de Contenido (Carta / Vale / Canción / Foto) -->
+      <div id="modal-body" class="space-y-4 text-center">
+        <!-- Se rellena dinámicamente -->
+      </div>
+
+      <!-- Botón Inferior -->
+      <div class="mt-6 text-center">
+        <button id="close-modal-bottom" type="button" class="px-6 py-2.5 rounded-full bg-gradient-to-r from-[#b91c1c] to-[#991b1b] hover:from-[#dc2626] hover:to-[#b91c1c] text-white font-medium text-sm border border-[#ffd700]/40 shadow-lg transition active:scale-95 cursor-pointer">
+          Guardar recuerdo ❤
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Discreto para Clave de Modo Prueba -->
+  <div id="passcode-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="modal-animate w-full max-w-xs bg-[#0d2118] border border-[#d4af37]/60 rounded-2xl p-6 shadow-2xl text-center">
+      <h3 class="font-serif-elegant text-xl text-[#ffd700] font-bold mb-1">Modo Creador</h3>
+      <p class="text-xs text-emerald-100/70 mb-4">Ingresa la clave especial para activar o desactivar el Modo Prueba.</p>
+      <input id="passcode-input" type="password" inputmode="numeric" maxlength="6" placeholder="Clave..." class="w-full px-4 py-2.5 rounded-xl bg-[#07130d] border border-[#d4af37]/40 text-center text-white tracking-widest focus:outline-none focus:border-[#ffd700]" />
+      <p id="passcode-error" class="hidden text-xs text-red-400 mt-2">Clave incorrecta.</p>
+      <div class="flex gap-2 mt-4">
+        <button id="passcode-cancel" type="button" class="flex-1 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs text-emerald-100 transition cursor-pointer">
+          Cancelar
+        </button>
+        <button id="passcode-submit" type="button" class="flex-1 py-2 rounded-xl bg-[#d4af37] hover:bg-[#ffd700] text-xs text-[#07130d] font-semibold transition cursor-pointer">
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONFIGURACIÓN PRINCIPAL
+    // =========================================================================
+    const MODO_PRUEBA = false;
+    const CLAVE_CREADOR = "1306";
+    const STORAGE_KEY = "adviento_aaron_abiertos_v1";
+
+    let modoPruebaActivo = MODO_PRUEBA;
+
+    // =========================================================================
+    // 2. ARREGLO DE LAS 24 SORPRESAS
+    // =========================================================================
+    const sorpresas = [
+      {
+        dia: 1,
+        icono: "🎄",
+        tipo: "carta",
+        titulo: "¡Empieza nuestra Navidad!",
+        mensaje: "Hoy comienza diciembre y quise prepararte este pequeño rincón solo para ti.\n\nCada día de este mes tendrás una sorpresa nueva hecha con todo mi amor. ¡Feliz día 1, mi vida!"
+      },
+      {
+        dia: 2,
+        icono: "☕",
+        tipo: "vale",
+        titulo: "Café y Postre Juntos",
+        mensaje: "Válido por un café calientito (o chocolate) con tu postre favorito, sin prisas y platicando de todo."
+      },
+      {
+        dia: 3,
+        icono: "🎵",
+        tipo: "cancion",
+        titulo: "Una canción que me recuerda a ti",
+        mensaje: "Cada vez que escucho esta melodía es imposible no sonreír pensando en nosotros. Dale play",
+        link: "https://open.spotify.com/intl-es/track/3oJhbB8LrDTCNj35lwdtxf?si=763786dbc69d4de6",
+        textoLink: "Escuchar nuestra canción 🎧"
+      },
+      {
+        dia: 4,
+        icono: "✨",
+        tipo: "carta",
+        titulo: "3 cosas que amo de ti",
+        mensaje: "1. La forma en que iluminas cualquier lugar con tu sonrisa.\n2. Cómo me haces sentir en casa con solo abrazarme.\n3. Tu corazón enorme y la manera tan bonita en que me demuestras tu amor."
+      },
+      {
+        dia: 5,
+        icono: "📸",
+        tipo: "foto",
+        titulo: "Un recuerdo favorito",
+        mensaje: "Aquí puedes poner una de nuestras fotos favoritas juntos. Cada momento contigo se vuelve mi memoria preferida.",
+        imagen: "./foto1.jpeg"
+      },
+      {
+        dia: 6,
+        icono: "🎬",
+        tipo: "vale",
+        titulo: "Noche de Películas Navideñas",
+        mensaje: "Válido por maratón de películas de Navidad, cobijitas, palomitas y tú eliges todo lo que veamos."
+      },
+      {
+        dia: 7,
+        icono: "❄️",
+        tipo: "carta",
+        titulo: "Reto del día",
+        mensaje: "Reto rápido de hoy: mándame una selfie ahorita mismo haciendo una cara chistosa. Prometo guardarla para siempre 😉"
+      },
+      {
+        dia: 8,
+        icono: "🎁",
+        tipo: "vale",
+        titulo: "Masaje Relajante",
+        mensaje: "Válido por un masaje de hombros y espalda para quitarte todo el cansancio del día. Canjeable cuando tú digas."
+      },
+      {
+        dia: 9,
+        icono: "🌟",
+        tipo: "carta",
+        titulo: "Gracias por estar",
+        mensaje: "A veces el día va muy rápido, pero hoy solo quería detenerme para decirte gracias por caminar a mi lado y hacer mis días mucho más bonitos."
+      },
+      {
+        dia: 10,
+        icono: "🎵",
+        tipo: "cancion",
+        titulo: "Nuestra Canción Especial",
+        mensaje: "Otra canción que dedico especialmente porque es NUESTRA CANCIÓN. Eres mi estrella ",
+        link: "https://open.spotify.com/intl-es/track/5WLOlvZ7ufQik66cHOmMef?si=58ffe3a7447840fa",
+      },
+      {
+        dia: 11,
+        icono: "🍫",
+        tipo: "vale",
+        titulo: "Antojo Oficial",
+        mensaje: "Válido por cualquier antojo dulce o salado que tengas hoy. Solo dime qué se te antoja y lo conseguimos."
+      },
+      {
+        dia: 12,
+        icono: "💫",
+        tipo: "carta",
+        titulo: "Mi lugar favorito",
+        mensaje: "He descubierto que mi lugar favorito en todo el mundo no es un punto en el mapa: es exactamente donde estés tú."
+      },
+      {
+        dia: 13,
+        icono: "🌻",
+        tipo: "foto",
+        titulo: "Nuestro Día Especial (13)",
+        mensaje: "Un girasol especial para el día 13, porque desde aquel 13 de junio mi mundo cambió para siempre.\n\nGracias por cada mes, cada risa y cada abrazo. ¡Te amo con toda mi alma!",
+        imagen: "./foto2.jpeg"
+      },
+      {
+        dia: 14,
+        icono: "❤️",
+        tipo: "vale",
+        titulo: "100 Besos Acumulables",
+        mensaje: "Válido por 100 besos repartidos durante todo el día (y con intereses si me haces ojitos)."
+      },
+      {
+        dia: 15,
+        icono: "🕯️",
+        tipo: "carta",
+        titulo: "Pequeña promesa",
+        mensaje: "Te prometo seguir cuidando de ti, escucharte siempre y buscar mil formas distintas de sacarte una sonrisa todos los días."
+      },
+      {
+        dia: 16,
+        icono: "🍽️",
+        tipo: "vale",
+        titulo: "Comida Romántica",
+        mensaje: "Válido por una comida deliciosa en el lugar que tú elijas. Tú solo ponte más hermosa de lo normal (si es que eso es posible)."
+      },
+      {
+        dia: 17,
+        icono: "❄️",
+        tipo: "carta",
+        titulo: "Pregunta de hoy",
+        mensaje: "Si pudiéramos teletransportarnos hoy mismo a cualquier lugar del mundo juntos, ¿a dónde iríamos? Ve a whatsapp 💬"
+      },
+      {
+        dia: 18,
+        icono: "📸",
+        tipo: "foto",
+        titulo: "Fotos inborrables",
+        mensaje: "Me encanta ver nuestras fotos y darme cuenta de lo feliz que me haces. Vamos por muchísimos recuerdos más.",
+        imagen: "./foto3.jpeg"
+      },
+      {
+        dia: 19,
+        icono: "🎵",
+        tipo: "cancion",
+        titulo: "Para escuchar juntitos",
+        mensaje: "Esta canción me hace pensar en ti y en todos los momentos que hemos compartido.",
+        link: "https://open.spotify.com/intl-es/track/2x8hADKmsUOZNSJPEKGFED?si=bf227ff8b1ac4f63",
+        textoLink: "Escuchar ahora 🎶"
+      },
+      {
+        dia: 20,
+        icono: "🧸",
+        tipo: "vale",
+        titulo: "Abrazo Infinito",
+        mensaje: "Válido por un abrazo largo de esos que reinician el alma y hacen que todo lo demás desaparezca."
+      },
+      {
+        dia: 21,
+        icono: "🌟",
+        tipo: "carta",
+        titulo: "Casi llega Navidad",
+        mensaje: "Faltan solo 3 días para Nochebuena, pero honestamente siento que mi mejor regalo de Navidad ya lo tengo todos los días contigo."
+      },
+      {
+        dia: 22,
+        icono: "🥂",
+        tipo: "vale",
+        titulo: "Día de Cocina Especial",
+        mensaje: "Válido por un día de cocinar nuestra comida favorita, TU Y YO."
+      },
+      {
+        dia: 23,
+        icono: "✨",
+        tipo: "carta",
+        titulo: "Víspera de Nochebuena",
+        mensaje: "Mañana abrimos la última casilla de este calendario, pero nuestra historia apenas está empezando. Gracias por hacer este año tan especial."
+      },
+      {
+        dia: 24,
+        icono: "🎄",
+        tipo: "carta",
+        titulo: "¡Feliz Navidad, Amor de mi Vida!",
+        mensaje: "Llegamos al 24 de diciembre y quiero decirte que eres lo más bonito que me ha pasado.\n\nGracias por tu amor, tu paciencia, tus risas y por compartir tu vida conmigo. Que esta Navidad esté llena de amor, paz y muchísimos momentos juntos.\n\nTe amo hoy, mañana y siempre. ❤\n— Tu gordo"
+      }
+    ];
+
+    // =========================================================================
+    // 3. LÓGICA DE FECHAS Y ALMACENAMIENTO (localStorage)
+    // =========================================================================
+    function obtenerAbiertos() {
+      try {
+        const data = localStorage.getItem(STORAGE_KEY);
+        return data ? JSON.parse(data) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function guardarAbierto(dia) {
+      const abiertos = obtenerAbiertos();
+      if (!abiertos.includes(dia)) {
+        abiertos.push(dia);
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(abiertos));
+        } catch (e) {}
+      }
+    }
+
+    function obtenerEstadoDia(dia) {
+      if (modoPruebaActivo) {
+        return { disponible: true, esHoy: false };
+      }
+      const hoy = new Date();
+      const mes = hoy.getMonth(); // 11 = Diciembre
+      const diaActual = hoy.getDate();
+
+      if (mes < 11) {
+        return { disponible: false, esHoy: false };
+      }
+      return {
+        disponible: diaActual >= dia,
+        esHoy: diaActual === dia
+      };
+    }
+
+    // =========================================================================
+    // 4. RENDERIZADO DE LA CUADRÍCULA Y PROGRESO
+    // =========================================================================
+    const gridEl = document.getElementById("calendar-grid");
+    const progressTextEl = document.getElementById("progress-text");
+    const progressBarEl = document.getElementById("progress-bar");
+    const testBadgeEl = document.getElementById("test-mode-badge");
+
+    function renderizarCalendario() {
+      const abiertos = obtenerAbiertos();
+      gridEl.innerHTML = "";
+
+      const totalAbiertos = abiertos.length;
+      progressTextEl.textContent = `${totalAbiertos} / 24 sorpresas abiertas`;
+      progressBarEl.style.width = `${(totalAbiertos / 24) * 100}%`;
+
+      testBadgeEl.classList.toggle("hidden", !modoPruebaActivo);
+
+      sorpresas.forEach((item) => {
+        const { disponible, esHoy } = obtenerEstadoDia(item.dia);
+        const yaAbierto = abiertos.includes(item.dia);
+
+        const card = document.createElement("button");
+        card.type = "button";
+        card.className = "day-card rounded-2xl p-3 sm:p-4 aspect-square flex flex-col items-center justify-between text-center cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#ffd700]";
+
+        if (!disponible) {
+          card.classList.add("day-locked");
+        } else if (yaAbierto) {
+          card.classList.add("day-opened");
+        } else if (esHoy) {
+          card.classList.add("day-today");
+        }
+
+        let badgeEstado = "";
+        if (!disponible) {
+          badgeEstado = `<span class="text-xs opacity-60" title="Bloqueado">🔒</span>`;
+        } else if (yaAbierto) {
+          badgeEstado = `<span class="text-xs text-[#ffd700]" title="Abierto">✦</span>`;
+        } else if (esHoy) {
+          badgeEstado = `<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#ffd700] text-[#07130d] font-bold">HOY</span>`;
+        }
+
+        card.innerHTML = `
+          <div class="w-full flex items-center justify-between">
+            <span class="text-base sm:text-lg opacity-90">${item.icono}</span>
+            ${badgeEstado}
+          </div>
+          <div class="font-serif-elegant text-2xl sm:text-3xl font-bold ${yaAbierto ? 'text-[#ffd700]' : 'text-amber-50'}">
+            ${item.dia}
+          </div>
+          <div class="text-[10px] sm:text-xs tracking-wide uppercase ${yaAbierto ? 'text-amber-200/90' : 'text-emerald-200/60'}">
+            ${yaAbierto ? 'Abierto' : (disponible ? 'Abrir' : 'Dic ' + item.dia)}
+          </div>
+        `;
+
+        card.addEventListener("click", () => {
+          if (!disponible) {
+            card.classList.remove("animate-shake");
+            void card.offsetWidth;
+            card.classList.add("animate-shake");
+            mostrarToast(`¡Todavía no, tramposa! 😉 Esta sorpresa se abre el ${item.dia} de diciembre.`);
+            return;
+          }
+          abrirSorpresa(item);
+        });
+
+        gridEl.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 5. MODAL DE SORPRESA Y BOLETO VIP
+    // =========================================================================
+    const modalEl = document.getElementById("surprise-modal");
+    const modalDayBadge = document.getElementById("modal-day-badge");
+    const modalTitle = document.getElementById("modal-title");
+    const modalBody = document.getElementById("modal-body");
+
+    function abrirSorpresa(item) {
+      guardarAbierto(item.dia);
+      renderizarCalendario();
+
+      modalDayBadge.textContent = `Día ${item.dia} de Diciembre ${item.icono}`;
+      modalTitle.textContent = item.titulo;
+      modalBody.innerHTML = "";
+
+      const mensajeHTML = item.mensaje.replace(/\n/g, "<br>");
+
+      if (item.tipo === "vale") {
+        modalBody.innerHTML = `
+          <div class="vip-ticket rounded-2xl p-5 sm:p-6 my-2 text-center">
+            <p class="text-[10px] sm:text-xs tracking-[0.2em] uppercase text-[#d4af37] font-semibold mb-2">
+              ✦ Pase Exclusivo • Edición Especial ✦
+            </p>
+            <p class="font-serif-elegant text-xl sm:text-2xl font-bold text-[#ffd700] mb-3">
+              VALE DE AMOR
+            </p>
+            <div class="w-3/4 mx-auto h-px bg-gradient-to-r from-transparent via-[#d4af37] to-transparent mb-3"></div>
+            <p class="text-sm sm:text-base text-amber-50/95 leading-relaxed italic">
+              ${mensajeHTML}
+            </p>
+            <div class="mt-4 pt-3 border-t border-dashed border-[#d4af37]/50 flex items-center justify-between text-xs text-[#d4af37] px-2">
+              <span>NO. 1306</span>
+              <span class="text-red-400 font-semibold">❤ Sin expiración</span>
+            </div>
+          </div>
+        `;
+      } else if (item.tipo === "foto") {
+        modalBody.innerHTML = `
+          <div class="overflow-hidden rounded-2xl border border-[#d4af37]/50 shadow-lg bg-black/30">
+            <img
+              src="${item.imagen || ''}"
+              alt="${item.titulo}"
+              class="w-full max-h-72 object-cover"
+              onerror="this.src='https://placehold.co/600x400/132b1f/ffd700?text=Recuerdo+Especial+%E2%9D%A4'"
+            />
+          </div>
+          <p class="text-sm sm:text-base text-emerald-50/90 leading-relaxed pt-2">
+            ${mensajeHTML}
+          </p>
+        `;
+      } else if (item.tipo === "cancion") {
+        modalBody.innerHTML = `
+          <p class="text-sm sm:text-base text-emerald-50/90 leading-relaxed">
+            ${mensajeHTML}
+          </p>
+          ${item.link ? `
+            <div class="pt-2">
+              <a href="${item.link}" target="_blank" rel="noopener noreferrer"
+                 class="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#1DB954]/90 hover:bg-[#1DB954] text-white font-medium text-sm shadow-lg transition">
+                ${item.textoLink || 'Escuchar canción 🎵'}
+              </a>
+            </div>
+          ` : ''}
+        `;
+      } else {
+        modalBody.innerHTML = `
+          <div class="bg-[#07130d]/60 border border-[#d4af37]/25 rounded-2xl p-5">
+            <p class="text-sm sm:text-base text-amber-50/95 leading-relaxed">
+              ${mensajeHTML}
+            </p>
+          </div>
+        `;
+      }
+
+      modalEl.classList.remove("hidden");
+      modalEl.classList.add("flex");
+      lanzarConfeti();
+    }
+
+    function cerrarModal() {
+      modalEl.classList.add("hidden");
+      modalEl.classList.remove("flex");
+    }
+
+    document.getElementById("close-modal").addEventListener("click", cerrarModal);
+    document.getElementById("close-modal-bottom").addEventListener("click", cerrarModal);
+    modalEl.addEventListener("click", (e) => {
+      if (e.target === modalEl) cerrarModal();
+    });
+
+    // =========================================================================
+    // 6. TOAST DE NOTIFICACIONES
+    // =========================================================================
+    let toastTimer = null;
+    const toastEl = document.getElementById("toast");
+    const toastBoxEl = document.getElementById("toast-box");
+
+    function mostrarToast(texto) {
+      toastBoxEl.textContent = texto;
+      toastEl.classList.remove("opacity-0", "-translate-y-3");
+      toastEl.classList.add("opacity-100", "translate-y-0");
+
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toastEl.classList.add("opacity-0", "-translate-y-3");
+        toastEl.classList.remove("opacity-100", "translate-y-0");
+      }, 3000);
+    }
+
+    // =========================================================================
+    // 7. MODO PRUEBA (Solo desde el botón "Acceso creador" con clave 1306)
+    // =========================================================================
+    const passModal = document.getElementById("passcode-modal");
+    const passInput = document.getElementById("passcode-input");
+    const passError = document.getElementById("passcode-error");
+
+    document.getElementById("footer-lock-btn").addEventListener("click", () => {
+      passInput.value = "";
+      passError.classList.add("hidden");
+      passModal.classList.remove("hidden");
+      passModal.classList.add("flex");
+      setTimeout(() => passInput.focus(), 100);
+    });
+
+    function cerrarPassModal() {
+      passModal.classList.add("hidden");
+      passModal.classList.remove("flex");
+    }
+
+    document.getElementById("passcode-cancel").addEventListener("click", cerrarPassModal);
+    document.getElementById("passcode-submit").addEventListener("click", () => {
+      if (passInput.value.trim() === CLAVE_CREADOR) {
+        modoPruebaActivo = !modoPruebaActivo;
+        cerrarPassModal();
+        renderizarCalendario();
+        mostrarToast(
+          modoPruebaActivo
+            ? "🔓 Modo Prueba activado (clave 1306)."
+            : "🔒 Modo Prueba desactivado."
+        );
+      } else {
+        passError.classList.remove("hidden");
+      }
+    });
+
+    passInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") document.getElementById("passcode-submit").click();
+    });
+
+    // =========================================================================
+    // 8. ANIMACIÓN DE NIEVE EN CANVAS
+    // =========================================================================
+    const snowCanvas = document.getElementById("snow-canvas");
+    const snowCtx = snowCanvas.getContext("2d");
+    let copos = [];
+
+    function resizeSnow() {
+      snowCanvas.width = window.innerWidth;
+      snowCanvas.height = window.innerHeight;
+      const cantidad = window.innerWidth < 640 ? 45 : 85;
+      copos = Array.from({ length: cantidad }, () => ({
+        x: Math.random() * snowCanvas.width,
+        y: Math.random() * snowCanvas.height,
+        r: Math.random() * 2.6 + 1,
+        vy: Math.random() * 0.9 + 0.35,
+        vx: Math.random() * 0.5 - 0.25,
+        alpha: Math.random() * 0.6 + 0.25
+      }));
+    }
+
+    function animarNieve() {
+      snowCtx.clearRect(0, 0, snowCanvas.width, snowCanvas.height);
+      copos.forEach((c) => {
+        snowCtx.beginPath();
+        snowCtx.arc(c.x, c.y, c.r, 0, Math.PI * 2);
+        snowCtx.fillStyle = `rgba(255, 250, 240, ${c.alpha})`;
+        snowCtx.fill();
+
+        c.y += c.vy;
+        c.x += c.vx + Math.sin(c.y * 0.01) * 0.25;
+
+        if (c.y > snowCanvas.height + 5) {
+          c.y = -5;
+          c.x = Math.random() * snowCanvas.width;
+        }
+        if (c.x > snowCanvas.width + 5) c.x = -5;
+        if (c.x < -5) c.x = snowCanvas.width + 5;
+      });
+      requestAnimationFrame(animarNieve);
+    }
+
+    // =========================================================================
+    // 9. CONFETI DORADO Y ROJO AL ABRIR UNA SORPRESA
+    // =========================================================================
+    const confettiCanvas = document.getElementById("confetti-canvas");
+    const confettiCtx = confettiCanvas.getContext("2d");
+    let confetiParticulas = [];
+    let confetiAnimando = false;
+
+    function resizeConfetti() {
+      confettiCanvas.width = window.innerWidth;
+      confettiCanvas.height = window.innerHeight;
+    }
+
+    function lanzarConfeti() {
+      const colores = ["#ffd700", "#d4af37", "#b91c1c", "#fef08a", "#ffffff"];
+      confetiParticulas = Array.from({ length: 75 }, () => ({
+        x: confettiCanvas.width / 2 + (Math.random() - 0.5) * 160,
+        y: confettiCanvas.height * 0.35,
+        w: Math.random() * 7 + 4,
+        h: Math.random() * 5 + 3,
+        vx: (Math.random() - 0.5) * 12,
+        vy: Math.random() * -11 - 3,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.25,
+        color: colores[Math.floor(Math.random() * colores.length)],
+        vida: 95
+      }));
+
+      if (!confetiAnimando) {
+        confetiAnimando = true;
+        animarConfeti();
+      }
+    }
+
+    function animarConfeti() {
+      confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      confetiParticulas = confetiParticulas.filter((p) => p.vida > 0);
+
+      confetiParticulas.forEach((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.28;
+        p.rot += p.vrot;
+        p.vida -= 1;
+
+        confettiCtx.save();
+        confettiCtx.translate(p.x, p.y);
+        confettiCtx.rotate(p.rot);
+        confettiCtx.globalAlpha = Math.min(1, p.vida / 25);
+        confettiCtx.fillStyle = p.color;
+        confettiCtx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        confettiCtx.restore();
+      });
+
+      if (confetiParticulas.length > 0) {
+        requestAnimationFrame(animarConfeti);
+      } else {
+        confetiAnimando = false;
+        confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      }
+    }
+
+    // =========================================================================
+    // 10. INICIALIZACIÓN
+    // =========================================================================
+    window.addEventListener("resize", () => {
+      resizeSnow();
+      resizeConfetti();
+    });
+
+    window.addEventListener("load", () => {
+      resizeSnow();
+      resizeConfetti();
+      animarNieve();
+      renderizarCalendario();
+    });
+  </script>
+</body>
+</html>
